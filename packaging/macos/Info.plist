@@ -51,5 +51,11 @@
 	<string>To show and save the boards you keep on the Desktop.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>To show and save the boards you keep in Downloads.</string>
+	<!-- Our own build: an official release must not replace it. -->
+	<key>LSEnvironment</key>
+	<dict>
+		<key>NAPKIN_NO_UPDATE_CHECK</key>
+		<string>1</string>
+	</dict>
 </dict>
 </plist>
