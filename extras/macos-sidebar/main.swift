@@ -1,5 +1,5 @@
-// Barra lateral para Napkin Canvas. Cada carpeta de la raíz (~/Napkin si no se elige otra) es una sección y cada
-// subcarpeta un canvas. Los nombres visibles se guardan en .nombres.json: renombrar no mueve archivos.
+// Barra lateral para Napkin Canvas. En la raíz (~/Napkin si no se elige otra), una carpeta con diseños .html es un
+// canvas suelto; cualquier otra es una sección y cada subcarpeta suya un canvas. Los nombres visibles se guardan en .nombres.json: renombrar no mueve archivos.
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -17,7 +17,11 @@ let ancho: CGFloat = 220
 let violeta = Color(red: 0.353, green: 0.353, blue: 0.949)
 
 struct Canvas: Identifiable { let id: String; let url: URL; var nombre: String }
-struct Seccion: Identifiable { let id: String; var nombre: String; var canvases: [Canvas] }
+struct Seccion: Identifiable {
+    let id: String; var nombre: String; var canvases: [Canvas]
+    /// El grupo de los canvas sueltos no es una carpeta: no se renombra, no se borra ni se crea nada en él.
+    var esSueltos: Bool { id.isEmpty }
+}
 struct Diseno: Identifiable { let id: URL; let titulo: String }
 
 final class Modelo: ObservableObject {
@@ -48,13 +52,32 @@ final class Modelo: ObservableObject {
             if let n = try? JSONDecoder().decode([String: String].self, from: d) { nombres = n; nombresRotos = false }
             else if !nombresRotos { nombresRotos = true; aviso = "El archivo .nombres.json tiene un error. No se guardan nombres hasta corregirlo." }
         }
-        secciones = carpetas(raiz).map { s in
+        let todas = carpetas(raiz), sueltos = todas.filter(esCanvas)
+        secciones = todas.filter { !sueltos.contains($0) }.map { s in
             let ids = s.lastPathComponent
             return Seccion(id: ids, nombre: nombres[ids] ?? ids, canvases: carpetas(s).map { c in
                 let id = ids + "/" + c.lastPathComponent
                 return Canvas(id: id, url: c, nombre: nombres[id] ?? c.lastPathComponent)
             })
         }
+        if !sueltos.isEmpty {
+            secciones.append(Seccion(id: "", nombre: "Sin sección", canvases: sueltos.map { c in
+                let id = c.lastPathComponent
+                return Canvas(id: id, url: c, nombre: nombres[id] ?? id)
+            }))
+        }
+    }
+    /// Una carpeta de la raíz con diseños adentro es un canvas; sus subcarpetas son recursos (img, fonts), no canvas.
+    func esCanvas(_ u: URL) -> Bool { !archivosDiseno(u).isEmpty }
+    /// El nombre, o el nombre con un número si otra carpeta del mismo lugar ya se ve así.
+    func libre(_ t: String, para id: String) -> String {
+        let propia = raiz.appendingPathComponent(id), padre = (id as NSString).deletingLastPathComponent
+        let usados = carpetas(propia.deletingLastPathComponent()).map(\.lastPathComponent)
+            .filter { $0 != propia.lastPathComponent }
+            .map { nombres[padre.isEmpty ? $0 : padre + "/" + $0] ?? $0 }
+        var n = t, i = 2
+        while usados.contains(where: { $0.localizedCaseInsensitiveCompare(n) == .orderedSame }) { n = "\(t) \(i)"; i += 1 }
+        return n
     }
     func empezar(_ id: String, _ nombre: String) {
         var id = id
@@ -78,7 +101,8 @@ final class Modelo: ObservableObject {
         editando = nil
         let nueva = reciente == id; reciente = nil
         var mov: (de: String, a: String)?
-        let t = borrador.trimmingCharacters(in: .whitespacesAndNewlines)
+        let escrito = borrador.trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = escrito.isEmpty ? "" : libre(escrito, para: id)
         let viejo = raiz.appendingPathComponent(id)
         if !t.isEmpty {
             // Solo si es nueva y sigue vacía (sin abrir) la carpeta toma el nombre; así la pestaña de Napkin también.
@@ -112,34 +136,42 @@ final class Modelo: ObservableObject {
         nombres = nombres.filter { $0.key != id && !$0.key.hasPrefix(id + "/") }; escribirNombres()
         recargar(); empezar(id, n); reciente = id
     }
-    func disenos(_ u: URL) -> [Diseno] {
+    func archivosDiseno(_ u: URL) -> [URL] {
         let c = (try? FileManager.default.contentsOfDirectory(at: u, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         return c.filter { ["html", "htm"].contains($0.pathExtension.lowercased()) }
             .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-            .map { f in
-                var t = f.deletingPathExtension().lastPathComponent
-                if let h = try? String(contentsOf: f, encoding: .utf8), let x = h.range(of: "<title>", options: .caseInsensitive),
-                   let y = h.range(of: "</title>", options: .caseInsensitive, range: x.upperBound..<h.endIndex) {
-                    let v = h[x.upperBound..<y.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "&amp;", with: "&")
-                    if !v.isEmpty { t = v }
-                }
-                return Diseno(id: f, titulo: t)
+    }
+    func disenos(_ u: URL) -> [Diseno] {
+        archivosDiseno(u).map { f in
+            var t = f.deletingPathExtension().lastPathComponent
+            if let h = try? String(contentsOf: f, encoding: .utf8), let x = h.range(of: "<title>", options: .caseInsensitive),
+               let y = h.range(of: "</title>", options: .caseInsensitive, range: x.upperBound..<h.endIndex) {
+                let v = h[x.upperBound..<y.lowerBound].trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "&amp;", with: "&")
+                if !v.isEmpty { t = v }
             }
+            return Diseno(id: f, titulo: t)
+        }
     }
     var canvasActivo: Canvas? { secciones.flatMap(\.canvases).first { $0.url.path == activo } }
 
     // Borrar: siempre a la Papelera, nunca definitivo.
-    func confirmarBorrado(id: String, nombre: String, canvases: Int?) {
+    /// Se mira el disco al preguntar, y solo se dice que algo está vacío si no tiene ningún archivo a la vista.
+    func textoBorrado(id: String, nombre: String) -> (titulo: String, detalle: String) {
+        let u = raiz.appendingPathComponent(id), d = archivosDiseno(u).count, recuperar = "a la Papelera y lo puedes recuperar desde ahí."
+        let visibles = try? FileManager.default.contentsOfDirectory(at: u, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+        let vacia = visibles?.isEmpty == true
+        if id.contains("/") || d > 0 {
+            return ("¿Borrar el canvas «\(nombre)»?", vacia ? "Está vacío. Va a la Papelera."
+                : d == 0 ? "No tiene diseños, pero sí otros archivos. Va \(recuperar)" : "Tiene \(d) \(d == 1 ? "diseño" : "diseños"). Va \(recuperar)")
+        }
+        let n = carpetas(u).count
+        return ("¿Borrar la sección «\(nombre)»?", vacia ? "Está vacía. Va a la Papelera."
+            : n == 0 ? "No tiene canvas, pero sí otros archivos. Todo va \(recuperar)" : "Tiene \(n) canvas, que se borran con ella. Todo va \(recuperar)")
+    }
+    func confirmarBorrado(id: String, nombre: String) {
         let id = vigente(id, guardar())
         let a = NSAlert(); a.alertStyle = .warning
-        if let n = canvases {
-            a.messageText = "¿Borrar la sección «\(nombre)»?"
-            a.informativeText = n == 0 ? "Está vacía. Va a la Papelera." : "Tiene \(n) canvas, que se borran con ella. Todo va a la Papelera y lo puedes recuperar desde ahí."
-        } else {
-            let n = disenos(raiz.appendingPathComponent(id)).count
-            a.messageText = "¿Borrar el canvas «\(nombre)»?"
-            a.informativeText = n == 0 ? "Está vacío. Va a la Papelera." : "Tiene \(n) \(n == 1 ? "diseño" : "diseños"). Va a la Papelera y lo puedes recuperar desde ahí."
-        }
+        (a.messageText, a.informativeText) = textoBorrado(id: id, nombre: nombre)
         a.addButton(withTitle: "Borrar").hasDestructiveAction = true
         a.addButton(withTitle: "Cancelar").keyEquivalent = "\u{1b}"
         a.window.level = .modalPanel
@@ -263,7 +295,7 @@ struct FilaSeccion: View {
         Button("Nuevo canvas") { m.nueva(en: s.id) }
         Button("Cambiar nombre") { m.empezar(s.id, s.nombre) }
         Divider()
-        Button("Borrar sección…", role: .destructive) { m.confirmarBorrado(id: s.id, nombre: s.nombre, canvases: s.canvases.count) }
+        Button("Borrar sección…", role: .destructive) { m.confirmarBorrado(id: s.id, nombre: s.nombre) }
     }
     var body: some View {
         HStack(spacing: 0) {
@@ -276,9 +308,11 @@ struct FilaSeccion: View {
             .foregroundStyle(.secondary).frame(height: 28).contentShape(Rectangle())
             .onTapGesture { if m.editando != s.id { m.guardar(); withAnimation(.easeOut(duration: 0.15)) { m.alternar(s.id) } } }
             .accessibilityAddTraits(.isButton).accessibilityLabel("\(cerrada ? "Expandir" : "Contraer") \(s.nombre)")
-            Opciones(ayuda: "Opciones de \(s.nombre)") { acciones }
-            Boton(icono: "plus", ayuda: "Nuevo canvas en \(s.nombre)") { m.nueva(en: s.id) }
-        }.padding(.top, 8).contextMenu { acciones }
+            if !s.esSueltos {
+                Opciones(ayuda: "Opciones de \(s.nombre)") { acciones }
+                Boton(icono: "plus", ayuda: "Nuevo canvas en \(s.nombre)") { m.nueva(en: s.id) }
+            }
+        }.padding(.top, 8).contextMenu { if !s.esSueltos { acciones } }
     }
 }
 
@@ -290,7 +324,7 @@ struct FilaCanvas: View {
         Button("Cambiar nombre") { m.empezar(c.id, c.nombre) }
         Button("Mostrar en Finder") { NSWorkspace.shared.activateFileViewerSelecting([c.url]) }
         Divider()
-        Button("Borrar canvas…", role: .destructive) { m.confirmarBorrado(id: c.id, nombre: c.nombre, canvases: nil) }
+        Button("Borrar canvas…", role: .destructive) { m.confirmarBorrado(id: c.id, nombre: c.nombre) }
     }
     var body: some View {
         HStack(spacing: 0) {

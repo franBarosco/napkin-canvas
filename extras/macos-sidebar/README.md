@@ -8,10 +8,15 @@ Its labels are in Spanish.
 ~/Napkin/
   Website/        a section
     Landing/      a board (a folder of .html files)
+  Notes/          a board without a section, because it has .html files itself
 ```
+
+A folder in `~/Napkin` that has `.html` files is a board, listed under **Sin sección**; its subfolders (`img`, `fonts`)
+are its assets and are not listed. Any other folder there is a section.
 
 - Click a board to open it in a tab. Sections collapse, and remember it.
 - Create, rename and delete sections and boards. Deleting asks first and moves the folder to the Trash.
+- Two boards in the same place never show the same name: the second one gets a number.
 - Export the board in front, or one design of it, as a PDF (`napkin pdf`).
 - Open a design in the default browser.
 
