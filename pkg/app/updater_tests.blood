@@ -1,21 +1,16 @@
 namespace app
 
-test "an installed app looks for updates by itself, unless it is told not to" {
-    let installed: Option<str> = .Some("/Applications/Napkin Canvas.app")
-    let cases: [([(str, str)], Option<str>, bool, bool)] = [
-        ([], installed.clone(), true, true),
-        ([], .None, true, false),
-        ([], installed.clone(), false, false),
-        ([("NAPKIN_NO_UPDATE_CHECK", "1")], installed.clone(), true, false),
-        ([("NAPKIN_NO_UPDATE_CHECK", "0")], installed.clone(), true, true),
-        ([("NAPKIN_NO_UPDATE_CHECK", "1"), ("NAPKIN_DOWNLOAD", "/r")], installed.clone(), true, false),
-        ([("NAPKIN_DOWNLOAD", "/r")], .None, true, true),
-        ([("NAPKIN_DOWNLOAD", "/r")], .None, false, false),
-        ([("NAPKIN_QA_QUIET", "1"), ("NAPKIN_QA_SOCK", "/tmp/qa")], installed.clone(), true, false),
-        ([("NAPKIN_QA_QUIET", "1"), ("NAPKIN_QA_SOCK", "/tmp/qa"), ("NAPKIN_DOWNLOAD", "/r")], .None, true, true),
+test "the window looks for updates only when it is told where" {
+    let cases: [([(str, str)], bool, bool)] = [
+        ([], true, false),
+        ([("NAPKIN_NO_UPDATE_CHECK", "0")], true, false),
+        ([("NAPKIN_DOWNLOAD", "")], true, false),
+        ([("NAPKIN_DOWNLOAD", "/r")], true, true),
+        ([("NAPKIN_DOWNLOAD", "/r")], false, false),
+        ([("NAPKIN_NO_UPDATE_CHECK", "1"), ("NAPKIN_DOWNLOAD", "/r")], true, false),
     ]
     for case in cases {
-        provide { std.sys.Env.Fixed(std.sys.EnvMap.from(case.0)?) } { assert checks_at_start(case.1, case.2) == case.3 }
+        provide { std.sys.Env.Fixed(std.sys.EnvMap.from(case.0)?) } { assert checks_at_start(case.1) == case.2 }
     }
 }
 

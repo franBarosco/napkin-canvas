@@ -85,19 +85,7 @@ This list:  ~/.napkin/boards.json
 
 ## Updating
 
-```text
-$ napkin update --check
-Update available: 0.5.0 (current: 0.4.0)
-
-$ napkin update
-Downloading Napkin Canvas 0.5.0…
-Updated Napkin Canvas to 0.5.0
-The app is /Applications/Napkin Canvas.app
-```
-
-It downloads the newest release from GitHub, compares its checksum with `SHA256SUMS`, checks the signature and the version of the app inside, and then puts it in the place of the old one in one step. When anything is wrong, or you press Ctrl+C, the old app stays. If the app is open, quit it and open it again to use the new version.
-
-The app does the same by itself: it looks for a newer version once when it opens, asks GitHub for nothing but `SHA256SUMS`, and says nothing when there is none. Otherwise a small **Update** button appears, and a press on it installs the new version, saves everything and opens the app again with your tabs. **Check for Updates…** in the app menu looks at once. `NAPKIN_NO_UPDATE_CHECK=1` turns the look at the start off.
+This fork has no releases. `napkin update` says so and changes nothing, and the app looks for none when it opens. Build the new version from the source: [Working in this fork](../AGENTS.md#working-in-this-fork).
 
 ## PDF export
 
@@ -140,6 +128,6 @@ An option on the command line wins over the variable.
 | `NAPKIN_ALLOW_INSECURE_NO_AUTH`, `NAPKIN_ALLOWED_ORIGINS`, `NAPKIN_PUBLIC_URL` | `serve` | For servers on a network: see [deploy/README.md](../deploy/README.md) |
 | `NAPKIN_HOME` | all | The folder of the boards list and its pictures, `~/.napkin` if not set |
 | `NAPKIN_LOG` | `open`, `serve` | The lines with `INFO` on stderr: they are shown unless this is `warn`, `error` or `off` |
-| `NAPKIN_NO_UPDATE_CHECK` | `open` | `1` keeps the app from looking for a newer version when it opens |
+| `NAPKIN_NO_UPDATE_CHECK` | `open` | `1` keeps the app from looking for a newer version when it opens, also with `NAPKIN_DOWNLOAD` set |
 | `NAPKIN_DOWNLOAD`, `NAPKIN_APP_DIR`, `NAPKIN_BIN_DIR` | `update`, `open` | For tests of an update: where the files of a release are (an address or a folder), and what stands for `/Applications` and `~/.local/bin` |
 | `NAPKIN_GPU` | `open` | `cpu` draws the window without the graphics card, to find out whether a fault comes from it |

@@ -62,7 +62,7 @@ test "a line of SHA256SUMS that is not quite right names nothing" {
 test "a folder stands for an address, with every letter of its name" {
     assert file_url("/tmp/release-files_1.0~") == "file:///tmp/release-files_1.0~"
     assert file_url("/a b/ё#?%") == "file:///a%20b/%D1%91%23%3F%25"
-    let cases: [([(str, str)], str)] = [([], RELEASES), ([("NAPKIN_DOWNLOAD", "")], RELEASES), ([("NAPKIN_DOWNLOAD", "/a b")], "file:///a%20b"), ([("NAPKIN_DOWNLOAD", "https://example.com/r")], "https://example.com/r")]
+    let cases: [([(str, str)], Option<str>)] = [([], .None), ([("NAPKIN_DOWNLOAD", "")], .None), ([("NAPKIN_DOWNLOAD", "/a b")], .Some("file:///a%20b")), ([("NAPKIN_DOWNLOAD", "https://example.com/r")], .Some("https://example.com/r"))]
     for case in cases {
         provide { std.sys.Env.Fixed(std.sys.EnvMap.from(case.0)?) } { assert release_place() == case.1 }
     }
@@ -71,7 +71,7 @@ test "a folder stands for an address, with every letter of its name" {
 test "the installer and the app look for the same files" {
     provide { std.sys.Host } {
         let script = std.sys.Fs.read_text("install.sh")?
-        for part in [RELEASES, "/$APP_NAME", "\\(${ZIP_START}[0-9A-Za-z.-]*", "needs=$LEAST_MACOS #", ".napkin-canvas.", "NAPKIN_DOWNLOAD", "NAPKIN_APP_DIR", "NAPKIN_BIN_DIR"] { assert script.contains(part) }
+        for part in ["/$APP_NAME", "\\(${ZIP_START}[0-9A-Za-z.-]*", "needs=$LEAST_MACOS #", ".napkin-canvas.", "NAPKIN_DOWNLOAD", "NAPKIN_APP_DIR", "NAPKIN_BIN_DIR"] { assert script.contains(part) }
     }
 }
 
@@ -85,6 +85,15 @@ test "a program ends when it is no longer wanted, and one that is not there is n
         assert (try run_tool(cmd, { => false })) is .Err(e) && e == stopped()
         assert std.sys.Clock.now() - from < 20_000_000_000
         assert (try run_tool(std.sys.command("no-such-program-anywhere"), { => true })) is .Err(e) && e.why.contains("cannot run no-such-program-anywhere")
+    }
+}
+
+test "this fork asks nobody for a release" {
+    provide { std.sys.Host } {
+        provide { std.sys.Env.Fixed(std.sys.EnvMap.from([])?) } {
+            assert (try newer_release({ => true })) is .Err(e) && e.why == NO_RELEASES
+        }
+        assert !std.sys.Fs.read_text("install.sh")?.contains("rassul-red/napkin-canvas/releases")
     }
 }
 

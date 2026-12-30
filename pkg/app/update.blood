@@ -6,7 +6,8 @@
 /// allowed it, nothing is unpacked before its checksum was compared, and no shell sees any of it.
 namespace app
 
-priv const RELEASES: str = "https://github.com/rassul-red/napkin-canvas/releases/latest/download"
+/// This is a personal fork: it has no releases, and must not be replaced by one of the original project.
+priv const NO_RELEASES: str = "this is a personal build: update it from the source, see AGENTS.md"
 priv const SUMS: str = "SHA256SUMS"
 priv const APP_NAME: str = "Napkin Canvas.app"
 priv const ZIP_START: str = "Napkin-Canvas-"
@@ -155,12 +156,12 @@ priv fn file_url(path: str) -> str {
     std.text.from_utf8_lossy(out.view_of())
 }
 
-/// Where the files of a release are: `NAPKIN_DOWNLOAD`, an address or a folder, or else the newest one
-/// on GitHub.
-priv fn release_place() -> str needs { std.sys.Env } {
+/// Where the files of a release are: `NAPKIN_DOWNLOAD`, an address or a folder. Nowhere without it: this
+/// fork never asks the original project.
+priv fn release_place() -> Option<str> needs { std.sys.Env } {
     let place = std.sys.Env.var("NAPKIN_DOWNLOAD") ?? ""
-    if place.is_empty() { return RELEASES.clone() }
-    if place.starts_with("/") { file_url(place) } else { place }
+    if place.is_empty() { return .None }
+    .Some(if place.starts_with("/") { file_url(place) } else { place })
 }
 
 /// The newest release when it is newer than this program. Gives up when it is no longer `wanted`.
@@ -225,11 +226,12 @@ priv fn complaint_of(out: std.sys.Output) -> str {
 /// Has `curl` get the file `name` of the release, and returns what it prints. A file that `curl` got is
 /// not marked as downloaded, so macOS opens the app without a warning, as after `install.sh`.
 priv fn fetch(name: str, how: [str], wanted: () -> bool) -> str needs { std.sys.Env, std.sys.Process } fails { UpdateError } {
+    let .Some(place) = release_place() else { fail UpdateError { why: NO_RELEASES.clone() } }
     let cmd = std.sys.command("curl")
     // `-q` first: the person's own `.curlrc` must not change what is asked.
     for arg in ["-q", "-fsSL", "--globoff", "--proto", "=https,file", "--proto-redir", "=https", "--connect-timeout", "15"] { std.sys.arg(mut cmd, arg) }
     for arg in how { std.sys.arg(mut cmd, arg) }
-    for arg in ["--", "${release_place()}/$name"] { std.sys.arg(mut cmd, arg) }
+    for arg in ["--", "$place/$name"] { std.sys.arg(mut cmd, arg) }
     let out = run_tool(cmd, wanted)?
     if !succeeded(out) { fail UpdateError { why: "could not download $name: ${complaint_of(out)}" } }
     out.stdout.clone()

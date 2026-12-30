@@ -1,5 +1,7 @@
 # Napkin Canvas
 
+> Personal fork of [rassul-red/napkin-canvas](https://github.com/rassul-red/napkin-canvas). It never looks for updates and is built from the source: [Working in this fork](AGENTS.md#working-in-this-fork).
+
 Napkin Canvas is an app for the Mac and for Linux that shows you the designs your coding agent makes. The agent writes slides, web pages and app screens as plain HTML files into a folder. The app lays all of them out on one large board and draws a file again each time it is saved. You look, point at what should change, and the agent changes it.
 
 https://github.com/user-attachments/assets/9cd67555-e4d0-4e93-aab5-146fd0f4a53d
@@ -60,15 +62,13 @@ The files are the design. There is no document format of our own and no cloud: a
 
 ## Get it running
 
-On Linux you [build it yourself](#on-linux). On a Mac you need Apple Silicon and macOS 15 or later. Paste this line into the Terminal:
+On Linux you [build it yourself](#on-linux). On a Mac you need Apple Silicon and macOS 15 or later. Install Blood as [on Linux](#on-linux), then:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/rassul-red/napkin-canvas/main/install.sh | sh
+scripts/build-app.sh
 ```
 
-[The script](install.sh) downloads the newest release, checks that it arrived whole, puts the app into `/Applications` (or `~/Applications`, if you may not write there) and links the command `napkin` into `~/.local/bin`.
-
-To update, press the small **Update** button that the app shows when there is a newer version: it opens again with your tabs. **Check for Updates…** in the app menu, `napkin update` [in a terminal](docs/CLI.md#updating) and the line above work too.
+It writes `target/Napkin Canvas.app`; quit the app that is open and copy the new one to `/Applications`. The app does not update itself, and `napkin update` only says so.
 
 The app starts on the home screen, which shows your boards. On the first start you can open an example deck there.
 
