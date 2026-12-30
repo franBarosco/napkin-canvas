@@ -93,12 +93,11 @@ priv fn run_updates(updater: std.sync.Shared<Updater>) needs { mac.Waker, std.sy
     std.sync.Shared.with(updater, { u => u.run(|| mac.wake()) })
 }
 
-/// Whether the window looks for a newer version when it opens: an installed app does, and so does a test
-/// that says where to look. `running` is the app this program is in.
-priv fn checks_at_start(running: Option<str>, on_mac: bool) -> bool needs { std.sys.Env } {
+/// Whether the window looks for a newer version when it opens: only a test that says where to look does,
+/// as this fork has no releases.
+priv fn checks_at_start(on_mac: bool) -> bool needs { std.sys.Env } {
     if !on_mac || std.sys.Env.var("NAPKIN_NO_UPDATE_CHECK") == .Some("1") { return false }
-    if !(std.sys.Env.var("NAPKIN_DOWNLOAD") ?? "").is_empty() { return true }
-    running.is_some() && Quiet.asked() == .No
+    !(std.sys.Env.var("NAPKIN_DOWNLOAD") ?? "").is_empty()
 }
 
 // ---- the window's side

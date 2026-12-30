@@ -189,7 +189,7 @@ priv fn run_window(config: HomeConfig, move frames: Frames, move first: Option<R
     let qa = Qa.new(std.sys.Env.var("NAPKIN_QA_SOCK") ?? "")
     let running = running_app()
     let updater = std.sync.Shared.new(Updater.new(running))
-    if checks_at_start(running, std.os.target() is .MacOs) { std.sync.Shared.with(updater, { u => u.check_quietly() }) }
+    if checks_at_start(std.os.target() is .MacOs) { std.sync.Shared.with(updater, { u => u.check_quietly() }) }
     let screens = Screens {
         frames: move frames, ui: render.Ui.new(), home: Home.new(list, loader.share(), connect_to(config.port), config.theme ?? system),
         host: config.host.clone(), port: config.port, to_serve: servers.sink(), to_tend: duties.sink(), pool: pool.share(),

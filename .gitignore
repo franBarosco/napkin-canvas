@@ -7,6 +7,20 @@ __pycache__/
 !examples/**/*.pdf
 node_modules/
 
+# This fork is public: boards do not belong in it. What is new at the root stays out unless it is named here.
+/*/
+/*.html
+!/.github/
+!/deploy/
+!/docs/
+!/examples/
+!/packaging/
+!/pkg/
+!/recipes/
+!/scripts/
+!/skills/
+!/tools/
+
 # Blood
 .blood/
 .scratch/

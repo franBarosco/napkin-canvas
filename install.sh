@@ -1,13 +1,12 @@
 #!/bin/sh
-# Installs Napkin Canvas on a Mac, or updates it:
+# Installs a release of Napkin Canvas on a Mac from NAPKIN_DOWNLOAD. This personal fork has no releases:
+# build it with scripts/build-app.sh.
 #
-#   curl -fsSL https://raw.githubusercontent.com/rassul-red/napkin-canvas/main/install.sh | sh
-#
-# It downloads the newest release from GitHub, checks it, puts "Napkin Canvas.app" into /Applications
+# It checks the release, puts "Napkin Canvas.app" into /Applications
 # (or into ~/Applications, if you may not write there) and links the command `napkin` into ~/.local/bin.
 # It does not use sudo and changes no setting of macOS.
 #
-# For tests: NAPKIN_DOWNLOAD is where the files of a release are (an address or a folder),
+# NAPKIN_DOWNLOAD is where the files of a release are (an address or a folder),
 # NAPKIN_APP_DIR stands for /Applications and NAPKIN_BIN_DIR for ~/.local/bin.
 set -eu
 
@@ -34,7 +33,8 @@ is_napkin() { [ -f "$1" ] && file -b "$1" | grep -q Mach-O && LC_ALL=C grep -q n
 
 main() {
 	needs=15 # macOS, as the program itself says: scripts/release.sh compares the two.
-	from=${NAPKIN_DOWNLOAD:-https://github.com/rassul-red/napkin-canvas/releases/latest/download}
+	from=${NAPKIN_DOWNLOAD:-}
+	[ -n "$from" ] || stop "this fork has no releases. Build the app with scripts/build-app.sh."
 	case "$from" in /*) from="file://$from" ;; esac
 	apps=${NAPKIN_APP_DIR:-/Applications}
 	bin=${NAPKIN_BIN_DIR:-$HOME/.local/bin}

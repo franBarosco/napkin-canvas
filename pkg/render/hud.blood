@@ -285,13 +285,13 @@ priv fn draw_panel(mut c: gfx.Canvas, theme: Theme, r: SkRect, radius: f32) need
 }
 
 /// The logo mark, `size` px square, with its top left corner at `x, y`: a paper napkin with one
-/// corner folded up and a single stroke of red marker on it. The app icon
+/// corner folded up and a single stroke of marker on it, all in red. The app icon
 /// (`packaging/macos/icon.svg`) is the same drawing.
 priv fn draw_logo(mut c: gfx.Canvas, theme: Theme, x: f32, y: f32, size: f32) needs { sk.Lib } {
     let k: f32 = size / 18.0
-    let paper: gfx.Color = gfx.Color { r: 0.957, g: 0.941, b: 0.906, a: 1.0 }
-    let underside: gfx.Color = gfx.Color { r: 1.0, g: 0.992, b: 0.969, a: 1.0 }
-    let marker: gfx.Color = gfx.Color { r: 0.933, g: 0.263, b: 0.149, a: 1.0 }
+    let paper: gfx.Color = gfx.Color { r: 0.886, g: 0.188, b: 0.149, a: 1.0 }
+    let underside: gfx.Color = gfx.Color { r: 1.0, g: 0.420, b: 0.341, a: 1.0 }
+    let marker: gfx.Color = gfx.Color { r: 0.420, g: 0.039, b: 0.039, a: 1.0 }
     let edge: gfx.Color = black(0.14)
     // The napkin, with its bottom right corner gone: that corner is the fold.
     let napkin: gfx.Path = gfx.Path.new()

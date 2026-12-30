@@ -24,11 +24,10 @@ origin checks, and crashes from a crafted HTML, CSS, SVG, font or image file.
 Artboards never run JavaScript, so script injection in an artboard is not in scope. Rendering
 never fetches a remote URL: only local files and `data:` URIs load.
 
-The program itself makes two kinds of requests, both through the system's `curl`:
+The program itself makes one kind of request, through the system's `curl`: an explicit `font_install`
+downloads a Google Font into the workspace, so Google sees the family and your address.
 
-- An explicit `font_install` downloads a Google Font into the workspace.
-- The Mac app asks GitHub for the `SHA256SUMS` of the newest release once when it opens
-  (`NAPKIN_NO_UPDATE_CHECK=1` turns that off). It downloads the release only when you press
-  **Update** or run `napkin update`, and installs it only when its checksum, its signature and its
-  version are right. The app is signed without a developer account, so the signature shows that it is
-  whole, not who made it: that rests on HTTPS and on GitHub.
+This fork never asks the original project for updates. Only `NAPKIN_DOWNLOAD`, which is for tests, gives
+`napkin update` a place to look.
+
+On `127.0.0.1` there is no token: any program that runs as you can read and write the open boards.
